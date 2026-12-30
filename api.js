@@ -29,12 +29,17 @@ export function createAnalysisMiddleware(env){
     if(!key) return reply(res,503,{error:'Add your GROQ_API_KEY to .env.local and restart the server to analyze errors.'});
     let input;
     try{
-      let body='';
-      for await(const chunk of req){
-        body+=chunk;
-        if(body.length>100000) return reply(res,413,{error:'Trace is too long. Please shorten it and try again.'});
+      let body=req.body;
+      if(body===undefined){
+        body='';
+        for await(const chunk of req){
+          body+=chunk;
+          if(body.length>100000) return reply(res,413,{error:'Trace is too long. Please shorten it and try again.'});
+        }
       }
-      input=JSON.parse(body);
+      if(typeof body==='string') body=JSON.parse(body);
+      if(JSON.stringify(body).length>100000) return reply(res,413,{error:'Trace is too long. Please shorten it and try again.'});
+      input=body;
       if(typeof input.trace!=='string' || !input.trace.trim()) return reply(res,400,{error:'Paste a console error or stack trace first.'});
     }catch{return reply(res,400,{error:'Invalid request.'});}
     if(!/^[a-zA-Z0-9._\/-]+$/.test(model)) return reply(res,500,{error:'Invalid GROQ_MODEL configuration.'});
